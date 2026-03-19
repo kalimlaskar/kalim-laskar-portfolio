@@ -227,6 +227,7 @@ function ProjectCard({ project, chapterOpacity }) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={handleMouseLeave}
       onMouseMove={handleMouseMove}
+      onClick={() => project.link && (window.location.href = project.link)}
       style={{
         background: hovered ? 'rgba(122,162,255,0.07)' : 'rgba(8,8,24,0.55)',
         border: `1px solid ${hovered ? project.color + '55' : 'rgba(122,162,255,0.12)'}`,
@@ -234,8 +235,8 @@ function ProjectCard({ project, chapterOpacity }) {
         padding: '26px 30px',
         backdropFilter: 'blur(24px)',
         WebkitBackdropFilter: 'blur(24px)',
-        width: 'clamp(230px, 38vw, 360px)',
-        cursor: 'pointer',
+        width: '100%',
+        cursor: project.link ? 'pointer' : 'default',
         transform: `perspective(700px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translateY(${hovered ? -6 : 0}px)`,
         transition: hovered ? 'transform 0.08s ease, box-shadow 0.3s ease, border 0.3s ease' : 'all 0.45s ease',
         transformStyle: 'preserve-3d',
@@ -246,11 +247,25 @@ function ProjectCard({ project, chapterOpacity }) {
         textAlign: 'left',
       }}
     >
-      <div style={{
-        width: 36, height: 2, background: project.color,
-        borderRadius: 2, marginBottom: 20,
-        boxShadow: `0 0 14px ${project.color}70`,
-      }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+        <div style={{
+          width: 36, height: 2, background: project.color,
+          borderRadius: 2,
+          boxShadow: `0 0 14px ${project.color}70`,
+        }} />
+        {project.link && (
+          <div style={{
+            fontSize: 9, letterSpacing: '0.25em', color: project.color,
+            border: `1px solid ${project.color}45`,
+            borderRadius: 4, padding: '3px 8px',
+            fontFamily: "'Inter', sans-serif",
+            opacity: hovered ? 1 : 0.6,
+            transition: 'opacity 0.25s',
+          }}>
+            LIVE ↗
+          </div>
+        )}
+      </div>
 
       <div style={{
         fontSize: 'clamp(13px, 1.25vw, 15px)',
@@ -285,47 +300,123 @@ function ProjectCard({ project, chapterOpacity }) {
 
 // ─── Projects (z=-165) ───────────────────────────────────────────────────────
 function ProjectsContent({ opacity }) {
+  const [current, setCurrent] = useState(0)
+
+  const prev = () => setCurrent(i => (i - 1 + PROJECTS.length) % PROJECTS.length)
+  const next = () => setCurrent(i => (i + 1) % PROJECTS.length)
+
+  const ArrowBtn = ({ onClick, dir }) => {
+    const [hov, setHov] = useState(false)
+    return (
+      <button
+        onClick={onClick}
+        onMouseEnter={() => setHov(true)}
+        onMouseLeave={() => setHov(false)}
+        style={{
+          width: 40, height: 40,
+          borderRadius: '50%',
+          border: `1px solid ${hov ? COLORS.accent : `${COLORS.accent}35`}`,
+          background: hov ? `${COLORS.accent}15` : 'rgba(0,0,0,0.3)',
+          color: hov ? COLORS.accent : `${COLORS.accent}80`,
+          fontSize: 16,
+          cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          transition: 'all 0.2s ease',
+          boxShadow: hov ? `0 0 18px ${COLORS.accent}25` : 'none',
+          flexShrink: 0,
+          pointerEvents: opacity > 0.3 ? 'auto' : 'none',
+        }}
+      >
+        {dir === 'prev' ? '←' : '→'}
+      </button>
+    )
+  }
+
   return (
-    <div style={{ textAlign: 'center', maxWidth: 860, padding: '0 24px', userSelect: 'none' }}>
-    <div style={{ ...GLASS, textAlign: 'center' }}>
+    <div style={{ textAlign: 'center', maxWidth: 760, width: '100%', padding: '0 24px', userSelect: 'none' }}>
+    <div style={{ ...GLASS, textAlign: 'center', padding: '32px 40px' }}>
+
       <div style={{
         fontSize: 10, letterSpacing: '0.55em', color: COLORS.accent,
-        opacity: 0.55, marginBottom: 14, fontFamily: "'Inter', sans-serif",
+        opacity: 0.55, marginBottom: 8, fontFamily: "'Inter', sans-serif",
         textTransform: 'uppercase',
       }}>
         Chapter &nbsp; 06
       </div>
 
       <h2 style={{
-        fontSize: 'clamp(30px, 5vw, 56px)',
+        fontSize: 'clamp(28px, 4vw, 52px)',
         fontWeight: 300, letterSpacing: '0.06em',
         color: COLORS.text,
         fontFamily: "'Space Grotesk', sans-serif",
         textShadow: `0 0 50px ${COLORS.accent}35`,
-        margin: '0 0 8px',
+        margin: '0 0 4px',
       }}>
         The Work
       </h2>
 
       <div style={{
         fontSize: 10, letterSpacing: '0.45em', color: COLORS.accent,
-        opacity: 0.65, marginBottom: 40, fontFamily: "'Inter', sans-serif",
+        opacity: 0.65, marginBottom: 24, fontFamily: "'Inter', sans-serif",
         textTransform: 'uppercase',
       }}>
         Featured Projects
       </div>
 
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(2, 1fr)',
-        gap: 20,
-        justifyItems: 'center',
-      }}>
-        {PROJECTS.map(project => (
-          <ProjectCard key={project.id} project={project} chapterOpacity={opacity} />
+      {/* ── Slider ── */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+        <ArrowBtn onClick={prev} dir="prev" />
+
+        {/* Track */}
+        <div style={{ flex: 1, overflow: 'hidden', borderRadius: 12 }}>
+          <div style={{
+            display: 'flex',
+            transform: `translateX(-${current * 100}%)`,
+            transition: 'transform 0.45s cubic-bezier(0.23, 1, 0.32, 1)',
+          }}>
+            {PROJECTS.map(project => (
+              <div key={project.id} style={{ minWidth: '100%' }}>
+                <ProjectCard project={project} chapterOpacity={opacity} />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <ArrowBtn onClick={next} dir="next" />
+      </div>
+
+      {/* ── Dots ── */}
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginTop: 20 }}>
+        {PROJECTS.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => setCurrent(i)}
+            style={{
+              width: i === current ? 24 : 8,
+              height: 8,
+              borderRadius: 4,
+              border: 'none',
+              background: i === current ? COLORS.accent : `${COLORS.accent}35`,
+              cursor: 'pointer',
+              transition: 'all 0.3s ease',
+              boxShadow: i === current ? `0 0 10px ${COLORS.accent}` : 'none',
+              padding: 0,
+              pointerEvents: opacity > 0.3 ? 'auto' : 'none',
+            }}
+          />
         ))}
       </div>
-    </div>  {/* /GLASS */}
+
+      {/* ── Counter ── */}
+      <div style={{
+        marginTop: 12,
+        fontSize: 9, letterSpacing: '0.3em', color: COLORS.accent,
+        opacity: 0.4, fontFamily: 'monospace',
+      }}>
+        {String(current + 1).padStart(2, '0')} / {String(PROJECTS.length).padStart(2, '0')}
+      </div>
+
+    </div>
     </div>
   )
 }

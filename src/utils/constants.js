@@ -109,6 +109,14 @@ export const PROJECTS = [
     tech: 'AI, React, Automation',
     description: 'Generates thousands of structured comparison landing pages from CSV input. Scalable SEO growth automation system.',
     color: '#ff7aa2'
+  },
+  {
+    id: 5,
+    title: 'JD Analyzer',
+    tech: 'React, Gemini API, Vite',
+    description: 'AI-powered job description analyzer. Match score, skill gaps, ATS keywords, and resume tips — instantly.',
+    color: '#7affaa',
+    link: '/projects/jd-analyzer'
   }
 ]
 
